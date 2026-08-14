@@ -6,6 +6,7 @@ import Swal from 'sweetalert2';
 import api from '../lib/api';
 
 export default function LoginPage() {
+  
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     email: '',
