@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import socket from '../lib/socket';
 import api from '../lib/api';
+import { supabase } from '../lib/db';
 
 import Sidebar from '../components/Sidebar';
 import ChatHeader from '../components/ChatHeader';
@@ -43,29 +44,33 @@ export default function ChatPage() {
   const [showGroupSettingsModal, setShowGroupSettingsModal] = useState(false);
 
   const activeGroupData = groups.find((g) => g.id === activeRoom);
+  
+ 
+  const currentChannelData = channels.find((ch) => ch.name === activeRoom);
 
   const fetchWorkspaceData = async () => {
-    try {
-      const [chRes, groupRes, friendRes] = await Promise.all([
-        api.get('/api/channels'),
-        api.get(`/api/groups/${currentUser.id}`),
-        api.get(`/api/friends/${currentUser.id}`)
-      ]);
+  if (!currentUser?.id) return;
+  try {
+    const [chRes, groupRes, friendRes] = await Promise.all([
+      api.get(`/api/channels?userId=${currentUser.id}`), 
+      api.get(`/api/groups/${currentUser.id}`),
+      api.get(`/api/friends/${currentUser.id}`)
+    ]);
 
-      const channelList = chRes.data || [];
-      setChannels(channelList);
-      setGroups(groupRes.data || []);
-      setFriends(friendRes.data || []);
+    const channelList = chRes.data || [];
+    setChannels(channelList);
+    setGroups(groupRes.data || []);
+    setFriends(friendRes.data || []);
 
-      if (channelList.length > 0 && !activeRoom) {
-        setActiveRoom(channelList[0].name);
-        setActiveRoomName(channelList[0].name);
-        setActiveRoomType('channel');
-      }
-    } catch (err) {
-      console.error(err);
+    if (channelList.length > 0 && !activeRoom) {
+      setActiveRoom(channelList[0].name);
+      setActiveRoomName(channelList[0].name);
+      setActiveRoomType('channel');
     }
-  };
+  } catch (err) {
+    console.error(err);
+  }
+};
 
   useEffect(() => {
     if (!socket.connected) {
@@ -94,12 +99,15 @@ export default function ChatPage() {
       setGroups((prev) => prev.filter((g) => g.id !== groupId));
       toast.error('You were removed from a group.');
 
-      // Reset to default channel if user is currently inside this group
       if (activeRoom === groupId) {
         if (channels.length > 0) {
           setActiveRoom(channels[0].name);
           setActiveRoomName(channels[0].name);
           setActiveRoomType('channel');
+        } else {
+          setActiveRoom('');
+          setActiveRoomName('');
+          setActiveRoomType('');
         }
       }
     };
@@ -108,12 +116,15 @@ export default function ChatPage() {
       setGroups((prev) => prev.filter((g) => g.id !== groupId));
       toast.error('Group was deleted by admin.');
 
-      // Reset to default channel if user is currently inside the deleted group
       if (activeRoom === groupId) {
         if (channels.length > 0) {
           setActiveRoom(channels[0].name);
           setActiveRoomName(channels[0].name);
           setActiveRoomType('channel');
+        } else {
+          setActiveRoom('');
+          setActiveRoomName('');
+          setActiveRoomType('');
         }
       }
     };
@@ -158,7 +169,7 @@ export default function ChatPage() {
       socket.off('user_typing', handleUserTyping);
       socket.off('user_stop_typing', handleUserStopTyping);
     };
-  }, [activeRoom, channels]);
+  }, [activeRoom]);
 
   useEffect(() => {
     const handleReceiveMessage = (newMsg) => {
@@ -186,7 +197,10 @@ export default function ChatPage() {
   }, [activeRoom]);
 
   useEffect(() => {
-    if (!activeRoom) return;
+    if (!activeRoom) {
+      setMessages([]);
+      return;
+    }
 
     socket.emit('join_room', activeRoom);
     setTypingUsers(new Set());
@@ -203,9 +217,55 @@ export default function ChatPage() {
       .finally(() => setLoadingHistory(false));
   }, [activeRoom]);
 
+
+  const handleLeaveChannel = async (channel) => {
+  if (!channel || !currentUser?.id) return;
+
+  try {
+    // 1. Delete membership from Supabase
+    const { error } = await supabase
+      .from('channel_members')
+      .delete()
+      .eq('user_id', currentUser.id)
+      .eq('channel_id', channel.id);
+
+    if (error) throw error;
+
+    // 2. Tell Socket server to remove this client from the Socket room
+    socket.emit('leave_room', channel.name);
+
+    toast.success(`You left #${channel.name}`);
+
+  
+    setMessages([]);
+
+   
+    const remainingChannels = channels.filter((c) => c.id !== channel.id && c.name !== channel.name);
+    setChannels(remainingChannels);
+
+  
+    if (remainingChannels.length > 0) {
+      setActiveRoom(remainingChannels[0].name);
+      setActiveRoomName(remainingChannels[0].name);
+      setActiveRoomType('channel');
+    } else if (groups.length > 0) {
+      setActiveRoom(groups[0].id);
+      setActiveRoomName(groups[0].name);
+      setActiveRoomType('group');
+    } else {
+      setActiveRoom('');
+      setActiveRoomName('');
+      setActiveRoomType('');
+    }
+  } catch (err) {
+    console.error('Error leaving channel:', err);
+    toast.error('Failed to leave channel');
+  }
+};
+
   const handleSendMessage = (e) => {
     e.preventDefault();
-    if (!messageInput.trim()) return;
+    if (!messageInput.trim() || !activeRoom) return;
 
     const content = messageInput.trim();
     setMessageInput('');
@@ -310,38 +370,68 @@ export default function ChatPage() {
         handleLogout={handleLogout}
       />
 
-      <main className="flex-1 flex flex-col bg-slate-950 relative w-full overflow-hidden">
-        <ChatHeader 
-          activeRoomName={activeRoomName} 
-          activeRoomType={activeRoomType}
-          activeGroupData={activeGroupData}
-          currentUser={currentUser}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          onOpenGroupSettings={() => setShowGroupSettingsModal(true)}
-        />
-        
-        <MessageList
-          messages={messages}
-          loadingHistory={loadingHistory}
-          activeRoomName={activeRoomName}
-          currentUser={currentUser}
-          typingUsers={typingUsers}
-          editingMessageId={editingMessageId}
-          editingContent={editingContent}
-          setEditingMessageId={setEditingMessageId}
-          setEditingContent={setEditingContent}
-          handleSaveEdit={handleSaveEdit}
-          handleDeleteMessage={handleDeleteMessage}
-          handleToggleReaction={handleToggleReaction}
-        />
+     <main className="flex-1 flex flex-col bg-slate-950 relative w-full overflow-hidden">
+  <ChatHeader 
+    activeRoomName={activeRoomName} 
+    activeRoomType={activeRoomType}
+    activeGroupData={activeGroupData}
+    currentChannelData={currentChannelData}
+    currentUser={currentUser}
+    onOpenMobileMenu={() => setMobileMenuOpen(true)}
+    onOpenGroupSettings={() => setShowGroupSettingsModal(true)}
+    onLeaveChannel={handleLeaveChannel}
+  />
+  
+  {activeRoom ? (
+    <>
+      <MessageList
+        messages={messages}
+        loadingHistory={loadingHistory}
+        activeRoomName={activeRoomName}
+        currentUser={currentUser}
+        typingUsers={typingUsers}
+        editingMessageId={editingMessageId}
+        editingContent={editingContent}
+        setEditingMessageId={setEditingMessageId}
+        setEditingContent={setEditingContent}
+        handleSaveEdit={handleSaveEdit}
+        handleDeleteMessage={handleDeleteMessage}
+        handleToggleReaction={handleToggleReaction}
+      />
 
-        <MessageInput
-          messageInput={messageInput}
-          handleInputChange={handleInputChange}
-          handleSendMessage={handleSendMessage}
-          activeRoomName={activeRoomName}
-        />
-      </main>
+      <MessageInput
+        messageInput={messageInput}
+        handleInputChange={handleInputChange}
+        handleSendMessage={handleSendMessage}
+        activeRoomName={activeRoomName}
+      />
+    </>
+  ) : (
+    
+    <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-slate-950">
+      <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-4 text-indigo-400">
+        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z" />
+        </svg>
+      </div>
+
+      <h3 className="text-lg font-semibold text-slate-100 mb-1">
+        No active channels
+      </h3>
+      
+      <p className="text-sm text-slate-400 max-w-sm mb-6">
+        You are not currently a member of any channels. Select a room from the sidebar or create a new channel to start messaging.
+      </p>
+
+      <button
+        onClick={() => setShowChannelModal(true)}
+        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-xl shadow-lg shadow-indigo-600/20 transition-all cursor-pointer"
+      >
+        + Create Channel
+      </button>
+    </div>
+  )}
+</main>
 
       {showChannelModal && (
         <CreateChannelModal

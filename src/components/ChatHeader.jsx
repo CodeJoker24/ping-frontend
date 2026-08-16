@@ -1,13 +1,15 @@
 import React from 'react';
-import { Hash, Users, MessageCircle, Settings, Menu } from 'lucide-react';
+import { Hash, Users, MessageCircle, Settings, Menu, LogOut } from 'lucide-react';
 
 export default function ChatHeader({
   activeRoomName,
   activeRoomType,
   activeGroupData,
+  currentChannelData, 
   currentUser,
   onOpenMobileMenu,
-  onOpenGroupSettings
+  onOpenGroupSettings,
+  onLeaveChannel
 }) {
   const getRoomIcon = () => {
     switch (activeRoomType) {
@@ -22,7 +24,6 @@ export default function ChatHeader({
     }
   };
 
-  
   const memberCount = activeGroupData?.group_members?.length || 0;
 
   return (
@@ -53,6 +54,7 @@ export default function ChatHeader({
         </div>
       </div>
 
+     
       {activeRoomType === 'group' && activeGroupData && (
         <button
           onClick={onOpenGroupSettings}
@@ -60,6 +62,18 @@ export default function ChatHeader({
         >
           <Settings className="w-3.5 h-3.5 text-slate-400" />
           <span>Group Settings</span>
+        </button>
+      )}
+
+   
+      {activeRoomType === 'channel' && onLeaveChannel && (
+        <button
+          onClick={() => onLeaveChannel(currentChannelData)}
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-medium rounded-xl border border-red-500/20 transition-all cursor-pointer"
+          title={`Leave #${activeRoomName}`}
+        >
+          <LogOut className="w-3.5 h-3.5 text-red-400" />
+          <span>Leave Channel</span>
         </button>
       )}
     </header>
