@@ -80,6 +80,7 @@ export default function ChatPage() {
   const loadingOlderRef = useRef(false);
   const pendingFocusRef = useRef(null);
   const focusTimerRef = useRef(null);
+  const showChatListRef = useRef(true);
 
   const [currentUser, setCurrentUser] = useState(() => {
     const saved = localStorage.getItem('user');
@@ -125,6 +126,7 @@ export default function ChatPage() {
   useEffect(() => { activeRoomRef.current = activeRoom; }, [activeRoom]);
   useEffect(() => { currentUserRef.current = currentUser; }, [currentUser]);
   useEffect(() => { messagesRef.current = messages; }, [messages]);
+  useEffect(() => { showChatListRef.current = showChatList; }, [showChatList]);
   useEffect(() => () => {
     if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
   }, []);
@@ -169,6 +171,7 @@ export default function ChatPage() {
 
   // Route changes always return to the chat list.
   useEffect(() => {
+    showChatListRef.current = true;
     setShowChatList(true);
   }, [location.pathname]);
 
@@ -206,11 +209,20 @@ export default function ChatPage() {
     }
   };
 
+  // A room only counts as "open" when its conversation is actually on screen.
+  // On phones the chat list replaces the conversation; on desktop both are visible.
+  const isConversationVisible = useCallback((roomId) => {
+    if (!roomId || typeof document === 'undefined' || document.hidden) return false;
+    if (roomId !== activeRoomRef.current) return false;
+    if (window.innerWidth < 768 && showChatListRef.current) return false;
+    return true;
+  }, []);
+
   // Emit mark_read when active room/messages change (graceful if backend doesn't support)
   const emitMarkRead = useCallback((roomId) => {
-    if (!roomId || !socket.connected) return;
+    if (!roomId || !socket.connected || !isConversationVisible(roomId)) return;
     socket.emit('mark_read', { roomId });
-  }, []);
+  }, [isConversationVisible]);
 
   const focusMessage = useCallback((id) => {
     if (!id) return;
@@ -404,12 +416,14 @@ export default function ChatPage() {
   useEffect(() => {
     const handleReceiveMessage = (newMsg) => {
       const roomId = newMsg.room_id || newMsg.roomId;
-      const active = activeRoomRef.current;
+      const fromSelf = newMsg.sender_id === currentUserRef.current?.id;
       if (roomId) {
         setRoomPreviews((prev) => ({ ...prev, [roomId]: messagePreview(newMsg) }));
       }
 
-      if (roomId === active) {
+      // Only treat a message as read when that conversation is genuinely on screen.
+      // On mobile, being on the chat list must still leave an unread badge.
+      if (isConversationVisible(roomId)) {
         setMessages((prev) => {
           if (prev.some((m) => m.id === newMsg.id)) return prev;
 
@@ -419,12 +433,10 @@ export default function ChatPage() {
 
           return [...filtered, newMsg];
         });
-        // Mark read as we receive messages in active room
-        emitMarkRead(active);
+        emitMarkRead(roomId);
       } else {
-        setUnreadCounts((prev) => ({ ...prev, [roomId]: (prev[roomId] || 0) + 1 }));
-        // Notify for inactive room (mentions + general)
-        if (newMsg.sender_id !== currentUserRef.current?.id) {
+        if (!fromSelf && roomId) {
+          setUnreadCounts((prev) => ({ ...prev, [roomId]: (prev[roomId] || 0) + 1 }));
           maybeNotifyMentionOrMessage(newMsg);
         }
       }
@@ -435,7 +447,7 @@ export default function ChatPage() {
     return () => {
       socket.off('receive_message', handleReceiveMessage);
     };
-  }, [emitMarkRead, maybeNotifyMentionOrMessage]);
+  }, [emitMarkRead, isConversationVisible, maybeNotifyMentionOrMessage]);
 
   useEffect(() => {
     if (!activeRoom) {
@@ -513,12 +525,30 @@ export default function ChatPage() {
     }
   }, [activeRoom, hasOlder]);
 
-  // When messages change in active room, emit mark_read (covers arriving messages while viewing)
+  // When messages change in the visible room, emit mark_read.
   useEffect(() => {
-    if (activeRoom && messages.length > 0) {
+    if (activeRoom && messages.length > 0 && isConversationVisible(activeRoom)) {
       emitMarkRead(activeRoom);
     }
-  }, [messages.length, activeRoom, emitMarkRead]);
+  }, [messages.length, activeRoom, emitMarkRead, isConversationVisible]);
+
+  // Returning to the app with a conversation open clears its badge.
+  useEffect(() => {
+    const handleVisible = () => {
+      const roomId = activeRoomRef.current;
+      if (!document.hidden && isConversationVisible(roomId)) {
+        emitMarkRead(roomId);
+        setUnreadCounts((prev) => {
+          if (!prev[roomId]) return prev;
+          const copy = { ...prev };
+          delete copy[roomId];
+          return copy;
+        });
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisible);
+    return () => document.removeEventListener('visibilitychange', handleVisible);
+  }, [emitMarkRead, isConversationVisible]);
 
   const handleLeaveChannel = async (channel) => {
     const target = channel || currentChannelData;
@@ -729,6 +759,7 @@ export default function ChatPage() {
 
   const selectRoom = useCallback((row) => {
     if (!row?.id) return;
+    showChatListRef.current = false;
     openRoomById(row.id);
     setShowChatList(false);
     setUnreadCounts((prev) => {
@@ -740,6 +771,7 @@ export default function ChatPage() {
 
   const handleSelectSearchResult = (msg) => {
     const roomId = msg.room_id || msg.roomId;
+    showChatListRef.current = false;
     setShowChatList(false);
     if (roomId && roomId !== activeRoom) {
       // Focus after the target room's history has loaded.
@@ -841,7 +873,7 @@ export default function ChatPage() {
     activeRoomType={activeRoomType}
     activeGroupData={activeGroupData}
     currentChannelData={currentChannelData}
-    onBack={() => setShowChatList(true)}
+    onBack={() => { showChatListRef.current = true; setShowChatList(true); }}
     onOpenGroupSettings={() => setShowGroupSettingsModal(true)}
     onLeaveChannel={handleLeaveChannel}
     activeRoom={activeRoom}
@@ -923,6 +955,7 @@ export default function ChatPage() {
             setActiveRoom(ch.name);
             setActiveRoomName(ch.name);
             setActiveRoomType('channel');
+            showChatListRef.current = false;
             setShowChatList(false);
           }}
         />

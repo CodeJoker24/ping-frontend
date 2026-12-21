@@ -332,7 +332,7 @@ export default function ChatList({
         {fabOpen && (
           <>
             <div className="fixed inset-0 z-30" onClick={() => setFabOpen(false)} />
-            <div className="absolute bottom-14 right-0 w-48 rounded-xl border border-slate-700/60 bg-slate-900 p-1 shadow-2xl shadow-black/50">
+            <div className="absolute bottom-14 right-0 z-40 w-48 rounded-xl border border-slate-700/60 bg-slate-900 p-1 shadow-2xl shadow-black/50">
               <button
                 onClick={() => runFabAction(onNewChat)}
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-200 hover:bg-slate-800"
