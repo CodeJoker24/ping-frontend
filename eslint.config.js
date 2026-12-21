@@ -17,5 +17,11 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // This app intentionally syncs localStorage/socket/prop state in effects.
+      'react-hooks/set-state-in-effect': 'off',
+      // Socket-driven state changes don't fit React Compiler's strict memo check.
+      'react-hooks/preserve-manual-memoization': 'off',
+    },
   },
 ])

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Settings, Users, UserPlus, Shield, UserX, Trash2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Settings, UserPlus, Shield, UserX, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../lib/api';
 
@@ -7,6 +7,12 @@ export default function GroupSettingsModal({ currentUser, group, friends, onClos
   const [activeTab, setActiveTab] = useState('members');
   const [selectedFriends, setSelectedFriends] = useState([]);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const currentMember = group?.group_members?.find((m) => m.user_id === currentUser.id);
   const isAdmin = currentMember?.role === 'admin';
@@ -84,7 +90,7 @@ export default function GroupSettingsModal({ currentUser, group, friends, onClos
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Group settings">
       <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-2xl p-6 shadow-2xl relative">
         <div className="flex items-center justify-between pb-4 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -94,7 +100,7 @@ export default function GroupSettingsModal({ currentUser, group, friends, onClos
               <p className="text-xs text-slate-400">{group.group_members?.length || 0} members</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 cursor-pointer">
+          <button onClick={onClose} className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 cursor-pointer" aria-label="Close">
             <X className="w-5 h-5" />
           </button>
         </div>

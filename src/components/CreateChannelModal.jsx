@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Hash, X, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../lib/api';
@@ -7,6 +7,14 @@ export default function CreateChannelModal({ currentUser, onClose, onChannelCrea
   const [newChannelName, setNewChannelName] = useState('');
   const [newChannelDesc, setNewChannelDesc] = useState('');
   const [loading, setLoading] = useState(false);
+  const nameRef = useRef(null);
+
+  useEffect(() => {
+    nameRef.current?.focus();
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const handleCreateChannel = async (e) => {
     e.preventDefault();
@@ -30,7 +38,7 @@ export default function CreateChannelModal({ currentUser, onClose, onChannelCrea
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Create channel">
       <div className="bg-slate-900 border border-slate-700/50 w-full max-w-md rounded-2xl p-6 shadow-2xl shadow-black/50 animate-in fade-in zoom-in duration-200">
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-3">
@@ -45,6 +53,7 @@ export default function CreateChannelModal({ currentUser, onClose, onChannelCrea
           <button 
             onClick={onClose} 
             className="p-2 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-lg transition-all"
+            aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
@@ -58,12 +67,14 @@ export default function CreateChannelModal({ currentUser, onClose, onChannelCrea
             <div className="relative">
               <Hash className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
+                ref={nameRef}
                 type="text"
                 required
                 value={newChannelName}
                 onChange={(e) => setNewChannelName(e.target.value)}
                 placeholder="design-talk"
                 className="w-full bg-slate-800/50 border border-slate-700/50 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none rounded-xl py-2.5 pl-9 pr-4 text-sm text-slate-100 placeholder-slate-500 transition-all"
+                aria-label="Channel name"
               />
             </div>
             <p className="text-[10px] text-slate-500 mt-1.5">

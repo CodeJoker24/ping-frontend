@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MessageSquare, Shield, Zap, Users, ArrowRight } from 'lucide-react';
 

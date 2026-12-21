@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import toast, { Toaster } from 'react-hot-toast';
 import LandingPage from './pages/LandingPage';
@@ -7,8 +7,14 @@ import RegisterPage from './pages/RegisterPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import ChatPage from './pages/ChatPage';
 import ProtectedRoute from './components/ProtectedRoute';
+import { applyTheme } from './lib/theme';
 
 export default function App() {
+  useEffect(() => {
+    const saved = localStorage.getItem('theme') || 'dark';
+    applyTheme(saved);
+  }, []);
+
   useEffect(() => {
     const handleOffline = () => {
       toast.error('Connection Lost: You are currently offline.', {
