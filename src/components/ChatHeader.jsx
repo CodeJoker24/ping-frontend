@@ -9,7 +9,7 @@ export default function ChatHeader({
   activeRoomType,
   activeGroupData,
   currentChannelData,
-  onOpenMobileMenu,
+  onBack,
   onOpenGroupSettings,
   onLeaveChannel,
   activeRoom,
@@ -107,7 +107,7 @@ export default function ChatHeader({
     <header className="relative h-14 md:h-16 px-3 md:px-6 border-b border-slate-800/40 flex items-center justify-between bg-slate-900/50 backdrop-blur-sm shrink-0 gap-2">
       <div className="flex items-center gap-2 md:gap-3 min-w-0 flex-1">
         <button
-          onClick={onOpenMobileMenu}
+          onClick={onBack}
           className="md:hidden p-2 -ml-1 text-indigo-400 hover:bg-indigo-500/10 rounded-full transition-all"
           aria-label="Back to chats"
         >

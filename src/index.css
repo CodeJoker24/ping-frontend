@@ -101,6 +101,13 @@ html.dark .ping-chat {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));
 }
 
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
 /* WhatsApp-style stream texture — quiet dots on the active canvas. */
 .wa-stream {
   background-image: radial-gradient(var(--color-slate-700) 0.55px, transparent 0.55px);

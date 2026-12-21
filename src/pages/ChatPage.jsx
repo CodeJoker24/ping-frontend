@@ -5,7 +5,7 @@ import socket from '../lib/socket';
 import api from '../lib/api';
 import { applyTheme } from '../lib/theme';
 
-import Sidebar from '../components/Sidebar';
+import ChatList from '../components/ChatList';
 import ChatHeader from '../components/ChatHeader';
 import MessageList from '../components/MessageList';
 import MessageInput from '../components/MessageInput';
@@ -39,6 +39,37 @@ function saveUnreadCounts(userId, counts) {
   }
 }
 
+function loadFavorites(userId) {
+  if (!userId) return [];
+  try {
+    const raw = localStorage.getItem(`ping_favorites_${userId}`);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveFavorites(userId, ids) {
+  if (!userId) return;
+  try {
+    localStorage.setItem(`ping_favorites_${userId}`, JSON.stringify(ids));
+  } catch {
+    // ignore
+  }
+}
+
+function messagePreview(msg) {
+  const content = String(msg?.content || '');
+  const cleaned = content.replace(/^\[(image|file)\]\s*\S+\s*/i, '').trim()
+    || (content.startsWith('[image]') ? 'Photo' : content.startsWith('[file]') ? 'File' : 'Message');
+  return {
+    content: cleaned,
+    sender: msg?.sender?.username || '',
+    created_at: msg?.created_at || new Date().toISOString(),
+  };
+}
+
 export default function ChatPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -69,7 +100,9 @@ export default function ChatPage() {
   const [hasOlder, setHasOlder] = useState(true);
   const [typingUsers, setTypingUsers] = useState(new Set());
   const [unreadCounts, setUnreadCounts] = useState(() => loadUnreadCounts(currentUser?.id));
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [favorites, setFavorites] = useState(() => loadFavorites(currentUser?.id));
+  const [roomPreviews, setRoomPreviews] = useState({});
+  const [showChatList, setShowChatList] = useState(true);
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [editingContent, setEditingContent] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
@@ -106,9 +139,37 @@ export default function ChatPage() {
     setUnreadCounts(loadUnreadCounts(currentUser?.id));
   }, [currentUser?.id]);
 
-  // Close sidebar on route change
   useEffect(() => {
-    setMobileMenuOpen(false);
+    saveFavorites(currentUser?.id, favorites);
+  }, [favorites, currentUser?.id]);
+
+  useEffect(() => {
+    setFavorites(loadFavorites(currentUser?.id));
+  }, [currentUser?.id]);
+
+  // Best-effort last-message previews so the chat list looks alive on first load.
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const roomIds = [
+      ...friends.map((f) => [currentUser.id, f.id].sort().join('_')),
+      ...channels.map((ch) => ch.name),
+      ...groups.map((grp) => grp.id),
+    ];
+    roomIds.forEach((roomId) => {
+      api.get(`/api/messages/${encodeURIComponent(roomId)}`, { params: { limit: 1 } })
+        .then((res) => {
+          const last = Array.isArray(res.data) ? res.data[0] : null;
+          if (last) {
+            setRoomPreviews((prev) => (prev[roomId] ? prev : { ...prev, [roomId]: messagePreview(last) }));
+          }
+        })
+        .catch(() => {});
+    });
+  }, [currentUser?.id, friends, channels, groups]);
+
+  // Route changes always return to the chat list.
+  useEffect(() => {
+    setShowChatList(true);
   }, [location.pathname]);
 
   const applyAndPersistTheme = useCallback((next) => {
@@ -156,6 +217,13 @@ export default function ChatPage() {
     if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
     setFocusMessageId(id);
     focusTimerRef.current = setTimeout(() => setFocusMessageId(null), 2500);
+  }, []);
+
+  const toggleFavorite = useCallback((roomId) => {
+    if (!roomId) return;
+    setFavorites((prev) => (
+      prev.includes(roomId) ? prev.filter((id) => id !== roomId) : [...prev, roomId]
+    ));
   }, []);
 
   useEffect(() => {
@@ -337,6 +405,9 @@ export default function ChatPage() {
     const handleReceiveMessage = (newMsg) => {
       const roomId = newMsg.room_id || newMsg.roomId;
       const active = activeRoomRef.current;
+      if (roomId) {
+        setRoomPreviews((prev) => ({ ...prev, [roomId]: messagePreview(newMsg) }));
+      }
 
       if (roomId === active) {
         setMessages((prev) => {
@@ -392,6 +463,10 @@ export default function ChatPage() {
       .then((res) => {
         const list = Array.isArray(res.data) ? res.data : [];
         setMessages(list);
+        const last = list[list.length - 1];
+        if (last) {
+          setRoomPreviews((prev) => ({ ...prev, [activeRoom]: messagePreview(last) }));
+        }
         // A full batch implies there may be older messages to page in.
         setHasOlder(list.length >= 50);
         const pendingFocus = pendingFocusRef.current;
@@ -512,6 +587,7 @@ export default function ChatPage() {
     };
 
     setMessages((prev) => [...prev, tempMessage]);
+    setRoomPreviews((prev) => ({ ...prev, [activeRoom]: { ...messagePreview(tempMessage), sender: 'You' } }));
 
     socket.emit('send_message', {
       roomId: activeRoom,
@@ -651,8 +727,20 @@ export default function ChatPage() {
     setActiveRoomType('');
   }, [channels, groups, friends, currentUser.id]);
 
+  const selectRoom = useCallback((row) => {
+    if (!row?.id) return;
+    openRoomById(row.id);
+    setShowChatList(false);
+    setUnreadCounts((prev) => {
+      const copy = { ...prev };
+      delete copy[row.id];
+      return copy;
+    });
+  }, [openRoomById]);
+
   const handleSelectSearchResult = (msg) => {
     const roomId = msg.room_id || msg.roomId;
+    setShowChatList(false);
     if (roomId && roomId !== activeRoom) {
       // Focus after the target room's history has loaded.
       pendingFocusRef.current = msg.id;
@@ -723,60 +811,36 @@ export default function ChatPage() {
 
   return (
     <div className="ping-chat flex h-[100dvh] bg-slate-950 text-slate-100 overflow-hidden font-sans selection:bg-indigo-500 selection:text-white relative">
-      {mobileMenuOpen && (
-        <div 
-          onClick={() => setMobileMenuOpen(false)} 
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 md:hidden"
-          aria-hidden="true"
+      <div className={`${showChatList ? 'flex' : 'hidden'} h-full w-full md:flex md:w-[360px] lg:w-[380px] shrink-0`}>
+        <ChatList
+          currentUser={currentUser}
+          channels={channels}
+          groups={groups}
+          friends={friends}
+          activeRoom={activeRoom}
+          unreadCounts={unreadCounts}
+          onlineUsers={onlineUsers}
+          roomPreviews={roomPreviews}
+          favorites={favorites}
+          onToggleFavorite={toggleFavorite}
+          onSelectRoom={selectRoom}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onOpenEditProfile={() => setShowEditProfile(true)}
+          onLogout={handleLogout}
+          onNewChat={() => setShowAddModal(true)}
+          onNewChannel={() => setShowChannelModal(true)}
+          onNewGroup={() => setShowGroupModal(true)}
         />
-      )}
+      </div>
 
-      <Sidebar
-        currentUser={currentUser}
-        channels={channels}
-        groups={groups}
-        friends={friends}
-        activeRoom={activeRoom}
-        mobileMenuOpen={mobileMenuOpen}
-        setMobileMenuOpen={setMobileMenuOpen}
-        selectChannel={(ch) => {
-          setActiveRoom(ch.name);
-          setActiveRoomName(ch.name);
-          setActiveRoomType('channel');
-          setMobileMenuOpen(false);
-        }}
-        selectGroup={(grp) => {
-          setActiveRoom(grp.id);
-          setActiveRoomName(grp.name);
-          setActiveRoomType('group');
-          setMobileMenuOpen(false);
-        }}
-        startDirectMessage={(f) => {
-          const roomId = [currentUser.id, f.id].sort().join('_');
-          if (socket.connected) socket.emit('join_dm', { otherUserId: f.id });
-          setActiveRoom(roomId);
-          setActiveRoomName(`@${f.username}`);
-          setActiveRoomType('dm');
-          setMobileMenuOpen(false);
-        }}
-        unreadCounts={unreadCounts}
-        onlineUsers={onlineUsers}
-        setShowChannelModal={setShowChannelModal}
-        setShowGroupModal={setShowGroupModal}
-        setShowAddModal={setShowAddModal}
-        handleLogout={handleLogout}
-        onOpenEditProfile={() => setShowEditProfile(true)}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-      />
-
-     <main className="flex-1 flex flex-col bg-slate-950 relative w-full overflow-hidden">
+      <main className={`${showChatList ? 'hidden md:flex' : 'flex'} min-w-0 flex-1 flex-col bg-slate-950 relative overflow-hidden`}>
   <ChatHeader 
     activeRoomName={activeRoomName} 
     activeRoomType={activeRoomType}
     activeGroupData={activeGroupData}
     currentChannelData={currentChannelData}
-    onOpenMobileMenu={() => setMobileMenuOpen(true)}
+    onBack={() => setShowChatList(true)}
     onOpenGroupSettings={() => setShowGroupSettingsModal(true)}
     onLeaveChannel={handleLeaveChannel}
     activeRoom={activeRoom}
@@ -836,7 +900,7 @@ export default function ChatPage() {
       </h3>
       
       <p className="text-sm text-slate-400 max-w-sm mb-6">
-        You are not currently a member of any channels. Select a room from the sidebar or create a new channel to start messaging.
+        You are not currently in any conversations. Pick a chat below or create a new channel to start messaging.
       </p>
 
       <button
@@ -858,6 +922,7 @@ export default function ChatPage() {
             setActiveRoom(ch.name);
             setActiveRoomName(ch.name);
             setActiveRoomType('channel');
+            setShowChatList(false);
           }}
         />
       )}
