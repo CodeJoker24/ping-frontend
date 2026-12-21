@@ -21,6 +21,7 @@ export default function ChatHeader({
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [open, setOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const debounceRef = useRef(null);
   const containerRef = useRef(null);
 
@@ -84,7 +85,7 @@ export default function ChatHeader({
     : null;
 
   return (
-    <header className="h-14 px-4 md:px-6 border-b border-slate-800/40 flex items-center justify-between bg-slate-900/50 backdrop-blur-sm shrink-0 gap-3">
+    <header className="relative h-14 px-4 md:px-6 border-b border-slate-800/40 flex items-center justify-between bg-slate-900/50 backdrop-blur-sm shrink-0 gap-3">
       <div className="flex items-center gap-3 min-w-0">
         <button
           onClick={onOpenMobileMenu}
@@ -114,7 +115,10 @@ export default function ChatHeader({
 
       <div className="flex items-center gap-2 min-w-0">
         {/* Search */}
-        <div className="relative hidden sm:block" ref={containerRef}>
+        <div
+          ref={containerRef}
+          className={mobileSearchOpen ? 'absolute inset-x-3 top-1.5 z-50 sm:relative sm:inset-auto sm:top-auto' : 'relative hidden sm:block'}
+        >
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
@@ -124,7 +128,7 @@ export default function ChatHeader({
               onFocus={() => { if (results.length) setOpen(true); }}
               placeholder="Search messages"
               aria-label="Search messages"
-              className="w-40 md:w-56 bg-slate-800/50 border border-slate-700/50 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-lg py-1.5 pl-8 pr-7 text-xs text-slate-100 placeholder-slate-500 outline-none transition-all"
+              className="w-full sm:w-40 md:w-56 bg-slate-800/50 border border-slate-700/50 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-lg py-1.5 pl-8 pr-16 sm:pr-7 text-xs text-slate-100 placeholder-slate-500 outline-none transition-all"
             />
             {query && (
               <button
@@ -135,10 +139,24 @@ export default function ChatHeader({
                 <X className="w-3 h-3" />
               </button>
             )}
+            {mobileSearchOpen && (
+              <button
+                onClick={() => {
+                  setMobileSearchOpen(false);
+                  setQuery('');
+                  setResults([]);
+                  setOpen(false);
+                }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 sm:hidden text-slate-400 hover:text-slate-100"
+                aria-label="Close search"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           {open && (query.trim()) && (
-            <div className="absolute right-0 top-full mt-2 w-80 max-h-80 overflow-y-auto bg-slate-900 border border-slate-700/60 rounded-xl shadow-2xl shadow-black/50 z-40">
+            <div className="absolute right-0 top-full mt-2 w-[calc(100vw-1.5rem)] sm:w-80 max-h-80 overflow-y-auto bg-slate-900 border border-slate-700/60 rounded-xl shadow-2xl shadow-black/50 z-40">
               <div className="px-3 py-2 border-b border-slate-800/60 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                 {searching ? 'Searching…' : `Results (${results.length})`}
               </div>
@@ -166,6 +184,24 @@ export default function ChatHeader({
             </div>
           )}
         </div>
+
+        {/* Mobile search toggle */}
+        <button
+          onClick={() => {
+            setMobileSearchOpen((v) => !v);
+            if (mobileSearchOpen) {
+              setQuery('');
+              setResults([]);
+              setOpen(false);
+            }
+          }}
+          className="sm:hidden p-2 text-slate-400 hover:text-indigo-400 hover:bg-indigo-500/10 rounded-lg transition-all"
+          title="Search messages"
+          aria-label="Search messages"
+          aria-expanded={mobileSearchOpen}
+        >
+          <Search className="w-4 h-4" />
+        </button>
 
         {/* Notification permission button */}
         {notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && (

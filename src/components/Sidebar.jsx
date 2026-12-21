@@ -150,7 +150,7 @@ export default function Sidebar({
         />
       )}
 
-      <aside className={`fixed inset-y-0 left-0 z-50 w-80 bg-slate-900 border-r border-slate-800/60 flex flex-col transform transition-all duration-300 ease-in-out md:translate-x-0 md:static md:w-72 shrink-0 ${
+      <aside className={`fixed inset-y-0 left-0 z-50 w-[min(20rem,88vw)] bg-slate-900 border-r border-slate-800/60 flex flex-col transform transition-all duration-300 ease-in-out md:translate-x-0 md:static md:w-72 shrink-0 ${
         mobileMenuOpen ? 'translate-x-0 shadow-2xl shadow-black/50' : '-translate-x-full'
       }`}>
         <div className="p-4 border-b border-slate-800/60 flex items-center justify-between bg-slate-900/50">
@@ -281,7 +281,7 @@ export default function Sidebar({
           </div>
         </div>
 
-        <div className="p-3 border-t border-slate-800/60 bg-slate-800/20 backdrop-blur-sm">
+        <div className="safe-bottom p-3 border-t border-slate-800/60 bg-slate-800/20 backdrop-blur-sm">
           <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-800/30 border border-slate-700/30 hover:border-slate-700/50 transition-all">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="relative shrink-0">

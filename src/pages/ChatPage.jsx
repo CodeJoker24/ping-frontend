@@ -663,7 +663,7 @@ export default function ChatPage() {
   };
 
   return (
-    <div className="flex h-screen bg-slate-950 text-slate-100 overflow-hidden font-sans selection:bg-indigo-500 selection:text-white relative">
+    <div className="ping-chat flex h-[100dvh] bg-slate-950 text-slate-100 overflow-hidden font-sans selection:bg-indigo-500 selection:text-white relative">
       {mobileMenuOpen && (
         <div 
           onClick={() => setMobileMenuOpen(false)} 

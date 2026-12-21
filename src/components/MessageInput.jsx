@@ -206,7 +206,7 @@ export default function MessageInput({
     <div className="p-3 md:p-4 bg-slate-900/30 border-t border-slate-800/50 backdrop-blur-sm relative safe-bottom">
       {/* Mention suggestions */}
       {mentionQuery !== null && mentionSuggestions.length > 0 && (
-        <div className="absolute bottom-full mb-2 left-4 w-64 bg-slate-900 border border-slate-700/60 rounded-xl shadow-2xl shadow-black/50 z-30 overflow-hidden">
+        <div className="absolute bottom-full mb-2 left-4 w-[min(16rem,calc(100vw-2rem))] bg-slate-900 border border-slate-700/60 rounded-xl shadow-2xl shadow-black/50 z-30 overflow-hidden">
           <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-800/60">Mention</div>
           {mentionSuggestions.map((m, i) => (
             <button
@@ -226,7 +226,7 @@ export default function MessageInput({
 
       {/* Emoji picker */}
       {showEmojiPicker && (
-        <div ref={pickerRef} className="absolute bottom-full mb-2 left-4 z-30">
+        <div ref={pickerRef} className="absolute bottom-full mb-2 left-4 z-30 max-w-[calc(100vw-2rem)]">
           <EmojiPicker onSelect={handleEmojiClick} />
         </div>
       )}
@@ -260,7 +260,7 @@ export default function MessageInput({
 
       <form 
         onSubmit={submitMessage} 
-        className="relative flex items-end gap-2"
+        className="relative flex items-end gap-1.5 sm:gap-2 min-w-0"
       >
         <input
           ref={fileInputRef}
@@ -274,7 +274,7 @@ export default function MessageInput({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="p-2 rounded-lg transition-all cursor-pointer text-slate-500 hover:text-slate-300 hover:bg-slate-800/50"
+          className="p-2 shrink-0 rounded-lg transition-all cursor-pointer text-slate-500 hover:text-slate-300 hover:bg-slate-800/50"
           title="Attach file"
           aria-label="Attach file"
           disabled={uploading}
@@ -285,7 +285,7 @@ export default function MessageInput({
         <button
           type="button"
           onClick={() => setShowEmojiPicker((prev) => !prev)}
-          className={`p-2 rounded-lg transition-all cursor-pointer ${
+          className={`p-2 shrink-0 rounded-lg transition-all cursor-pointer ${
             showEmojiPicker 
               ? 'bg-indigo-500/20 text-indigo-400' 
               : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'
@@ -304,7 +304,7 @@ export default function MessageInput({
             onChange={handleChange}
             onKeyDown={handleKeyDown}
             placeholder={`Message ${activeRoomName || ''}...`}
-            className="w-full bg-slate-800/50 border border-slate-700/50 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none rounded-xl py-2.5 pl-4 pr-12 text-sm text-slate-100 placeholder-slate-500 transition-all resize-none min-h-[42px] max-h-36"
+            className="w-full min-w-0 bg-slate-800/50 border border-slate-700/50 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none rounded-xl py-2.5 pl-4 pr-12 text-sm text-slate-100 placeholder-slate-500 transition-all resize-none min-h-[42px] max-h-36"
             rows={1}
             aria-label="Message input"
             autoComplete="off"

@@ -17,25 +17,29 @@ html.light {
 }
 
 html.light body {
-  background: #f8fafc;
-  color: #0f172a;
+  background: #F8F7F4;
+  color: #0F172A;
 }
 
-/* Minimal light-mode overrides so dark remains default */
-html.light .bg-slate-950 { background-color: #f8fafc !important; }
-html.light .bg-slate-900 { background-color: #ffffff !important; }
+/*
+ * Light mode overrides. The app uses a lot of slate utilities; these map them
+ * onto the Ping palette. Values are deliberately the palette, not Tailwind's
+ * default grey ramp.
+ */
+html.light .bg-slate-950 { background-color: #F8F7F4 !important; }
+html.light .bg-slate-900 { background-color: #FFFFFF !important; }
 html.light .bg-slate-900\/50,
-html.light .bg-slate-900\/30 { background-color: rgba(255,255,255,0.9) !important; }
-html.light .bg-slate-800 { background-color: #e2e8f0 !important; }
+html.light .bg-slate-900\/30 { background-color: rgba(248, 247, 244, 0.92) !important; }
+html.light .bg-slate-800 { background-color: #E2E8F0 !important; }
 html.light .bg-slate-800\/80,
 html.light .bg-slate-800\/50,
 html.light .bg-slate-800\/30,
-html.light .bg-slate-800\/20 { background-color: rgba(226,232,240,0.85) !important; }
+html.light .bg-slate-800\/20 { background-color: rgba(226, 232, 240, 0.85) !important; }
 html.light .text-slate-100,
-html.light .text-slate-200 { color: #0f172a !important; }
+html.light .text-slate-200 { color: #0F172A !important; }
 html.light .text-slate-300 { color: #334155 !important; }
-html.light .text-slate-400 { color: #475569 !important; }
-html.light .text-slate-500 { color: #64748b !important; }
+html.light .text-slate-400,
+html.light .text-slate-500 { color: #64748B !important; }
 html.light .border-slate-800,
 html.light .border-slate-800\/60,
 html.light .border-slate-800\/50,
@@ -43,43 +47,84 @@ html.light .border-slate-800\/40,
 html.light .border-slate-700,
 html.light .border-slate-700\/60,
 html.light .border-slate-700\/50,
-html.light .border-slate-700\/30 { border-color: #cbd5e1 !important; }
-html.light .placeholder-slate-500::placeholder { color: #94a3b8 !important; }
+html.light .border-slate-700\/30 { border-color: #E2E8F0 !important; }
+html.light .placeholder-slate-500::placeholder { color: #94A3B8 !important; }
 html.light .hover\:bg-slate-800:hover,
 html.light .hover\:bg-slate-800\/50:hover,
 html.light .hover\:bg-slate-700\/30:hover,
-html.light .hover\:bg-slate-700\/50:hover { background-color: #e2e8f0 !important; }
+html.light .hover\:bg-slate-700\/50:hover { background-color: #E2E8F0 !important; }
 
-.safe-bottom {
-  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+/*
+ * Chat shell palette.
+ * Tailwind v4 utilities read these variables, so remapping them here recolors
+ * every slate/indigo utility inside the chat without touching each component.
+ */
+.ping-chat {
+  --color-slate-950: #F8F7F4;
+  --color-slate-900: #FFFFFF;
+  --color-slate-800: #FFFFFF;
+  --color-slate-700: #E2E8F0;
+  --color-slate-600: #475569;
+  --color-slate-500: #64748B;
+  --color-slate-400: #94A3B8;
+  --color-slate-300: #1E293B;
+  --color-slate-200: #334155;
+  --color-slate-100: #0F172A;
+  --color-indigo-600: #0057FF;
+  --color-indigo-500: #0057FF;
+  --color-indigo-400: #0057FF;
+  --color-indigo-300: #0047D6;
+  --color-indigo-200: #FFFFFF;
+  --color-indigo-100: #FFFFFF;
 }
 
-/* Custom scrollbar styling for Ping's dark theme */
+html.dark .ping-chat {
+  --color-slate-950: #060910;
+  --color-slate-900: #0A0F1C;
+  --color-slate-800: #111A2C;
+  --color-slate-700: #1E2A3F;
+  --color-slate-600: #64748B;
+  --color-slate-500: #8595AE;
+  --color-slate-400: #A9B6CB;
+  --color-slate-300: #CBD5E1;
+  --color-slate-200: #E2E8F0;
+  --color-slate-100: #F8F7F4;
+  --color-indigo-600: #0057FF;
+  --color-indigo-500: #4C8CFF;
+  --color-indigo-400: #7AA6FF;
+  --color-indigo-300: #9CBEFF;
+  --color-indigo-200: #C9DBFF;
+  --color-indigo-100: #E4EDFF;
+}
+
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));
+}
+
+/* Scrollbars follow the active theme. */
 ::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: #060910;
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #243149;
   border-radius: 9999px;
 }
-
-
-
-
-.safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom, 0.75rem);
+html.light ::-webkit-scrollbar-track {
+  background: #F8F7F4;
 }
-
+html.light ::-webkit-scrollbar-thumb {
+  background: #E2E8F0;
+}
 
 @media (max-width: 768px) {
   .safe-bottom {
     padding-bottom: max(env(safe-area-inset-bottom, 0.75rem), 0.75rem);
   }
-  
-  
+
   input {
     font-size: 16px !important;
   }

@@ -213,7 +213,7 @@ export default function MessageList({
                 <div className="w-8 shrink-0" />
               )}
 
-              <div className={`max-w-[75%] md:max-w-[70%] min-w-0 ${isMe ? 'items-end text-right' : 'items-start text-left'}`}>
+              <div className={`max-w-[85%] md:max-w-[70%] min-w-0 ${isMe ? 'items-end text-right' : 'items-start text-left'}`}>
                 {isGroupStart && (
                   <div className={`flex items-center gap-2 mb-1 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
                     <span className="text-xs font-semibold text-slate-300">{senderName}</span>
@@ -272,7 +272,7 @@ export default function MessageList({
                             <img
                               src={imageUrl}
                               alt="Shared attachment"
-                              className="max-w-[240px] max-h-64 rounded-lg border border-slate-700/60 object-cover bg-slate-900/30"
+                              className="max-w-[min(240px,60vw)] max-h-64 rounded-lg border border-slate-700/60 object-cover bg-slate-900/30"
                               loading="lazy"
                             />
                           </button>
