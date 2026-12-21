@@ -822,6 +822,7 @@ export default function ChatPage() {
           onlineUsers={onlineUsers}
           roomPreviews={roomPreviews}
           favorites={favorites}
+          workspaceReady={channels.length > 0 || groups.length > 0 || friends.length > 0}
           onToggleFavorite={toggleFavorite}
           onSelectRoom={selectRoom}
           theme={theme}

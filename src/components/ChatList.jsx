@@ -40,6 +40,7 @@ export default function ChatList({
   onlineUsers = [],
   roomPreviews = {},
   favorites = [],
+  workspaceReady = true,
   onToggleFavorite,
   onSelectRoom,
   theme,
@@ -101,7 +102,10 @@ export default function ChatList({
     if (activeFilter === 'groups') {
       result = result.filter((row) => row.type === 'group');
     } else {
-      if (activeTab !== 'all') result = result.filter((row) => row.type === activeTab);
+      // "Chats" is the main list and includes DMs, channels and groups —
+      // the other tabs narrow it down.
+      if (activeTab === 'channels') result = result.filter((row) => row.type === 'channel');
+      if (activeTab === 'groups') result = result.filter((row) => row.type === 'group');
       if (activeFilter === 'unread') result = result.filter((row) => row.unread > 0);
       if (activeFilter === 'favorites') result = result.filter((row) => row.favorite);
     }
@@ -218,8 +222,20 @@ export default function ChatList({
         {visibleRows.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 px-8 text-center text-slate-500">
             <MessageSquare className="h-8 w-8 text-slate-700" />
-            <p className="text-sm font-medium text-slate-400">Nothing here yet</p>
-            <p className="text-xs">Try a different filter, or start a new chat with the + button.</p>
+            {!workspaceReady ? (
+              <>
+                <p className="text-sm font-medium text-slate-300">Setting up your workspace</p>
+                <p className="text-xs leading-relaxed">
+                  Your account is active, but no rooms were found. Add the backend service key or
+                  log out and back in to finish setup.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm font-medium text-slate-400">Nothing here yet</p>
+                <p className="text-xs">Try a different filter, or start a new chat with the + button.</p>
+              </>
+            )}
           </div>
         ) : (
           visibleRows.map((row) => {
