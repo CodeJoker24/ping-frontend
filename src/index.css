@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+@theme {
+  --color-signal: #0057FF;
+  --color-porcelain: #F8F7F4;
+  --color-softslate: #E2E8F0;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
