@@ -101,6 +101,58 @@ html.dark .ping-chat {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));
 }
 
+/* WhatsApp-style stream texture — quiet dots on the active canvas. */
+.wa-stream {
+  background-image: radial-gradient(var(--color-slate-700) 0.55px, transparent 0.55px);
+  background-size: 24px 24px;
+}
+html.light .wa-stream {
+  background-image: radial-gradient(#D7DEE8 0.6px, transparent 0.6px);
+}
+
+/* Message tails. Colors follow the scoped chat theme variables. */
+.wa-bubble {
+  position: relative;
+}
+.wa-bubble-out {
+  --bubble-bg: var(--color-indigo-600);
+  border-bottom-right-radius: 4px !important;
+}
+.wa-bubble-out::after {
+  content: '';
+  position: absolute;
+  right: -6px;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  border: 8px solid transparent;
+  border-left-color: var(--bubble-bg);
+  border-right: 0;
+  border-bottom: 0;
+}
+.wa-bubble-in {
+  --bubble-bg: var(--color-slate-800);
+  border-bottom-left-radius: 4px !important;
+}
+.wa-bubble-in::after {
+  content: '';
+  position: absolute;
+  left: -6px;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  border: 8px solid transparent;
+  border-right-color: var(--bubble-bg);
+  border-left: 0;
+  border-bottom: 0;
+}
+.wa-bubble-continued {
+  border-radius: 1rem !important;
+}
+.wa-bubble-continued::after {
+  display: none;
+}
+
 /* Scrollbars follow the active theme. */
 ::-webkit-scrollbar {
   width: 6px;

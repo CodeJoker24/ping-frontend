@@ -150,7 +150,7 @@ export default function Sidebar({
         />
       )}
 
-      <aside className={`fixed inset-y-0 left-0 z-50 w-[min(20rem,88vw)] bg-slate-900 border-r border-slate-800/60 flex flex-col transform transition-all duration-300 ease-in-out md:translate-x-0 md:static md:w-72 shrink-0 ${
+      <aside className={`fixed inset-y-0 left-0 z-50 w-full bg-slate-900 border-r border-slate-800/60 flex flex-col transform transition-all duration-300 ease-in-out md:translate-x-0 md:static md:w-72 shrink-0 ${
         mobileMenuOpen ? 'translate-x-0 shadow-2xl shadow-black/50' : '-translate-x-full'
       }`}>
         <div className="p-4 border-b border-slate-800/60 flex items-center justify-between bg-slate-900/50">
@@ -160,7 +160,10 @@ export default function Sidebar({
             </div>
             <div>
               <span className="font-bold text-base tracking-tight text-white">Ping</span>
-              <p className="text-[10px] text-slate-400 -mt-0.5">Workspace</p>
+              <p className="text-[10px] text-slate-400 -mt-0.5">
+                <span className="md:hidden">Chats</span>
+                <span className="hidden md:inline">Workspace</span>
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-1">
@@ -183,7 +186,7 @@ export default function Sidebar({
         </div>
 
         <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-track-slate-800 scrollbar-thumb-slate-700">
-          <div className="p-2">
+          <div id="wa-channels" className="p-2">
             <SectionHeader
               title="Channels"
               count={channels.length}
@@ -211,7 +214,7 @@ export default function Sidebar({
             )}
           </div>
 
-          <div className="p-2">
+          <div id="wa-groups" className="p-2">
             <SectionHeader
               title="Groups"
               count={uniqueGroups.length}
@@ -243,7 +246,7 @@ export default function Sidebar({
             )}
           </div>
 
-          <div className="p-2 pb-4">
+          <div id="wa-dms" className="p-2 pb-4">
             <SectionHeader
               title="Direct Messages"
               count={uniqueFriends.length}
@@ -280,6 +283,32 @@ export default function Sidebar({
             )}
           </div>
         </div>
+
+        {/* Mobile: quick chat tabs + new-chat action, like a WhatsApp-style list screen. */}
+        <nav className="md:hidden flex items-center justify-around border-t border-slate-800/60 bg-slate-900/80 px-2 py-1.5" aria-label="Chat sections">
+          {[
+            { id: 'wa-channels', label: 'Chats' },
+            { id: 'wa-groups', label: 'Groups' },
+            { id: 'wa-dms', label: 'Contacts' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => document.getElementById(tab.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-indigo-400 hover:bg-indigo-500/10 transition-colors"
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+
+        <button
+          onClick={() => setShowAddModal(true)}
+          className="md:hidden fixed bottom-28 right-5 z-10 h-12 w-12 rounded-full bg-indigo-500 text-white shadow-lg shadow-indigo-600/30 flex items-center justify-center active:scale-95 transition-transform"
+          aria-label="Start a new chat"
+          title="New chat"
+        >
+          <Pencil className="h-5 w-5" />
+        </button>
 
         <div className="safe-bottom p-3 border-t border-slate-800/60 bg-slate-800/20 backdrop-blur-sm">
           <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-800/30 border border-slate-700/30 hover:border-slate-700/50 transition-all">

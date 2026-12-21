@@ -274,7 +274,7 @@ export default function MessageInput({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="p-2 shrink-0 rounded-lg transition-all cursor-pointer text-slate-500 hover:text-slate-300 hover:bg-slate-800/50"
+          className="p-2 shrink-0 rounded-full transition-all cursor-pointer text-slate-500 hover:text-indigo-400 hover:bg-indigo-500/10"
           title="Attach file"
           aria-label="Attach file"
           disabled={uploading}
@@ -285,7 +285,7 @@ export default function MessageInput({
         <button
           type="button"
           onClick={() => setShowEmojiPicker((prev) => !prev)}
-          className={`p-2 shrink-0 rounded-lg transition-all cursor-pointer ${
+          className={`p-2 shrink-0 rounded-full transition-all cursor-pointer ${
             showEmojiPicker 
               ? 'bg-indigo-500/20 text-indigo-400' 
               : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/50'
@@ -304,7 +304,7 @@ export default function MessageInput({
             onChange={handleChange}
             onKeyDown={handleKeyDown}
             placeholder={`Message ${activeRoomName || ''}...`}
-            className="w-full min-w-0 bg-slate-800/50 border border-slate-700/50 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none rounded-xl py-2.5 pl-4 pr-12 text-sm text-slate-100 placeholder-slate-500 transition-all resize-none min-h-[42px] max-h-36"
+            className="w-full min-w-0 bg-slate-800/50 border border-slate-700/50 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none rounded-2xl py-2.5 pl-4 pr-12 text-sm text-slate-100 placeholder-slate-500 transition-all resize-none min-h-[42px] max-h-36"
             rows={1}
             aria-label="Message input"
             autoComplete="off"
@@ -312,7 +312,7 @@ export default function MessageInput({
           <button
             type="submit"
             disabled={uploading || (!messageInput.trim() && !pendingFile)}
-            className="absolute right-1.5 bottom-1.5 p-2 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg transition-all shadow-lg shadow-indigo-600/20"
+            className="absolute right-1.5 bottom-1.5 p-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-full transition-all shadow-lg shadow-indigo-600/20"
             aria-label={isEditing ? 'Save edit' : 'Send message'}
             title={isEditing ? 'Save edit' : 'Send'}
           >

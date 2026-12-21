@@ -45,6 +45,10 @@ export default function ChatPage() {
   const typingTimeoutRef = useRef(null);
   const activeRoomRef = useRef('');
   const currentUserRef = useRef(null);
+  const messagesRef = useRef([]);
+  const loadingOlderRef = useRef(false);
+  const pendingFocusRef = useRef(null);
+  const focusTimerRef = useRef(null);
 
   const [currentUser, setCurrentUser] = useState(() => {
     const saved = localStorage.getItem('user');
@@ -61,6 +65,8 @@ export default function ChatPage() {
   const [messages, setMessages] = useState([]);
   const [onlineUsers, setOnlineUsers] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [hasOlder, setHasOlder] = useState(true);
   const [typingUsers, setTypingUsers] = useState(new Set());
   const [unreadCounts, setUnreadCounts] = useState(() => loadUnreadCounts(currentUser?.id));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -85,6 +91,10 @@ export default function ChatPage() {
   // Keep refs for socket handlers
   useEffect(() => { activeRoomRef.current = activeRoom; }, [activeRoom]);
   useEffect(() => { currentUserRef.current = currentUser; }, [currentUser]);
+  useEffect(() => { messagesRef.current = messages; }, [messages]);
+  useEffect(() => () => {
+    if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+  }, []);
 
   // Persist unread counts per user
   useEffect(() => {
@@ -139,6 +149,13 @@ export default function ChatPage() {
   const emitMarkRead = useCallback((roomId) => {
     if (!roomId || !socket.connected) return;
     socket.emit('mark_read', { roomId });
+  }, []);
+
+  const focusMessage = useCallback((id) => {
+    if (!id) return;
+    if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+    setFocusMessageId(id);
+    focusTimerRef.current = setTimeout(() => setFocusMessageId(null), 2500);
   }, []);
 
   useEffect(() => {
@@ -369,16 +386,57 @@ export default function ChatPage() {
     });
 
     setLoadingHistory(true);
+    setHasOlder(true);
     setFocusMessageId(null);
-    api.get(`/api/messages/${encodeURIComponent(activeRoom)}`)
+    api.get(`/api/messages/${encodeURIComponent(activeRoom)}`, { params: { limit: 50 } })
       .then((res) => {
-        setMessages(res.data || []);
+        const list = Array.isArray(res.data) ? res.data : [];
+        setMessages(list);
+        // A full batch implies there may be older messages to page in.
+        setHasOlder(list.length >= 50);
+        const pendingFocus = pendingFocusRef.current;
+        if (pendingFocus) {
+          pendingFocusRef.current = null;
+          focusMessage(pendingFocus);
+        }
         // mark read after history loads
         emitMarkRead(activeRoom);
       })
       .catch((err) => console.error(err))
       .finally(() => setLoadingHistory(false));
-  }, [activeRoom, activeRoomType, emitMarkRead, currentUser.id]);
+  }, [activeRoom, activeRoomType, emitMarkRead, currentUser.id, focusMessage]);
+
+  const loadOlderMessages = useCallback(async () => {
+    if (!activeRoom || loadingOlderRef.current || !hasOlder) return;
+    const oldest = messagesRef.current.find((m) => m?.created_at)?.created_at;
+    if (!oldest) {
+      setHasOlder(false);
+      return;
+    }
+
+    loadingOlderRef.current = true;
+    setLoadingOlder(true);
+    try {
+      const res = await api.get(`/api/messages/${encodeURIComponent(activeRoom)}`, {
+        params: { before: oldest, limit: 40 },
+      });
+      const older = Array.isArray(res.data) ? res.data : [];
+      if (older.length < 40) setHasOlder(false);
+      if (older.length) {
+        setMessages((prev) => {
+          const seen = new Set(prev.map((m) => String(m.id)));
+          const fresh = older.filter((m) => !seen.has(String(m.id)));
+          return fresh.length ? [...fresh, ...prev] : prev;
+        });
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Could not load older messages.');
+    } finally {
+      loadingOlderRef.current = false;
+      setLoadingOlder(false);
+    }
+  }, [activeRoom, hasOlder]);
 
   // When messages change in active room, emit mark_read (covers arriving messages while viewing)
   useEffect(() => {
@@ -595,12 +653,13 @@ export default function ChatPage() {
 
   const handleSelectSearchResult = (msg) => {
     const roomId = msg.room_id || msg.roomId;
-    if (roomId && roomId !== activeRoom) openRoomById(roomId);
-    if (msg.id) {
-      setFocusMessageId(msg.id);
-      // clear after a bit so re-clicking works
-      setTimeout(() => setFocusMessageId(null), 2000);
+    if (roomId && roomId !== activeRoom) {
+      // Focus after the target room's history has loaded.
+      pendingFocusRef.current = msg.id;
+      openRoomById(roomId);
+      return;
     }
+    focusMessage(msg.id);
   };
 
   // Members for mention suggestions (best-effort; derived from available data)
@@ -746,6 +805,9 @@ export default function ChatPage() {
         readReceipts={readReceipts}
         activeRoom={activeRoom}
         focusMessageId={focusMessageId}
+        onLoadOlder={loadOlderMessages}
+        hasOlder={hasOlder}
+        loadingOlder={loadingOlder}
       />
 
       <MessageInput
